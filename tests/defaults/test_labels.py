@@ -42,6 +42,11 @@ def test_dayline_one_label_per_month_transition():
     assert select_dayline_labels(polys) == ["5/1", None, "3/2", "1/3"]
 
 
+def test_dayline_labels_the_last_row_when_the_horizon_cut_ends_early():
+    polys = [_dayline("2026-11-01"), _dayline("2026-11-08")]
+    assert select_dayline_labels(polys) == [None, "8/11"]
+
+
 def test_dayline_skips_non_dayline_rows():
     polys = [
         _dayline("2026-01-05"),

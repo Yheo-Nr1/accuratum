@@ -3098,3 +3098,12 @@ tag was moved to the fixed commit (it had never deployed). **Trap:** the
 web tests don't run `scripts/smoke.sh`, so a change to the API's request
 or response must update it by hand; run it against a local
 `uvicorn` before tagging.
+
+## Date at the horizon-cut edge (issue #69)
+
+The date selector still provides one label per month. For the last month in
+the frame it now uses the last drawn dayline instead of that month's first
+dayline, so an early horizon cut has a date at the edge of the dial. The
+same rule applies at a solstice; the placement pass can hide the label if it
+collides with another one. The London 20° cut renders through 2026-11-08 and
+now labels that final line `8/11`.

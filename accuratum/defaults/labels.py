@@ -8,9 +8,9 @@ pass in :mod:`accuratum.defaults.placement`.
 Rules (ported from the ``labels`` branch — see ``docs/PROJECT_KNOWLEDGE.md``
 § Label placement lessons):
 
-- Daylines: one date label per local-month transition. The first
-  dayline whose local month differs from the last labeled one gets the
-  label; rows in the same month return ``None``. The text follows the
+- Daylines: one date label per local month. The first dayline gets the
+  label, except in the final month, where the last drawn dayline gets it so
+  the end of a horizon-cut dial is dated (issue #69). The text follows the
   label language (issue #18, :func:`date_label`): ``21/12`` (day/month,
   no leading zeros) in Portuguese, Spanish and French, ``Dec 21`` in
   English.
@@ -57,15 +57,18 @@ def date_label(month: int, day: int, lang: str = DEFAULT_LABEL_LANG) -> str:
 def select_dayline_labels(polylines: list[Polyline], lang: str = DEFAULT_LABEL_LANG) -> list[str | None]:
     """Return date labels parallel to *polylines*, written in *lang*.
 
-    Only the first dayline of each local month gets a text (see the module
-    docstring); other daylines and non-dayline rows yield ``None``.
+    The first dayline of each local month gets a text, except for the last
+    month, where its last dayline is labeled so an early horizon cut has a
+    date at its edge. Other daylines and non-dayline rows yield ``None``.
     """
     labels: list[str | None] = []
     last_month: int | None = None
-    for poly in polylines:
+    last_dayline_index: int | None = None
+    for index, poly in enumerate(polylines):
         if poly.metadata.get("kind") != "dayline":
             labels.append(None)
             continue
+        last_dayline_index = index
         date = poly.metadata["date"]  # "YYYY-MM-DD" in local tz
         month = int(date[5:7])
         day = int(date[8:10])
@@ -74,6 +77,15 @@ def select_dayline_labels(polylines: list[Polyline], lang: str = DEFAULT_LABEL_L
             last_month = month
         else:
             labels.append(None)
+    if last_dayline_index is not None and labels[last_dayline_index] is None:
+        date = polylines[last_dayline_index].metadata["date"]
+        last_month = int(date[5:7])
+        for index in range(last_dayline_index - 1, -1, -1):
+            poly = polylines[index]
+            if poly.metadata.get("kind") == "dayline" and int(poly.metadata["date"][5:7]) == last_month:
+                labels[index] = None
+                break
+        labels[last_dayline_index] = date_label(int(date[5:7]), int(date[8:10]), lang)
     return labels
 
 
